@@ -1,0 +1,93 @@
+:root {
+  --blue: #002864;
+  --cyan: #14c8ff;
+  --mint: #05e5ba;
+  --pale-blue: #ecfbfd;
+  --highlight-blue: #cdeefb;
+  --white: #ffffff;
+
+  --text: var(--blue);
+  --text-muted: color-mix(in srgb, var(--blue) 70%, var(--white));
+  --border: var(--highlight-blue);
+  --surface: var(--pale-blue);
+  --bg: var(--white);
+
+  --radius: 0.6em;
+  --radius-large: 1.1em;
+  --radius-pill: 99em;
+  --ease: cubic-bezier(0.65, 0, 0.35, 1);
+  --quick: 0.25s;
+  --slow: 0.7s;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-body);
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--bg);
+}
+
+h1, h2, h3 {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+a {
+  color: inherit;
+  text-decoration-color: var(--cyan);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+main {
+  padding: 5rem 1rem 4rem;
+}
+
+/* zooming between pages: the browser morphs elements that share a view-transition-name */
+@view-transition {
+  navigation: auto;
+}
+
+::view-transition-group(*) {
+  animation-duration: var(--slow);
+  animation-timing-function: var(--ease);
+}
+
+::view-transition-group(brand), ::view-transition-group(band), ::view-transition-group(site-title) {
+  z-index: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+}
+
+.chip, .card, .team {
+  transition: box-shadow var(--quick), translate var(--quick);
+}
+
+.chip:hover, .card:hover, .team:hover {
+  box-shadow: 0 0 0 0.22em var(--cyan), 0 1em 2em -1em var(--blue);
+}
+
+/* zoomed in: a click anywhere that isn't content zooms back out */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  cursor: zoom-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
+
+@media (width < 60rem), (height < 36rem) {
+  .backdrop {
+    display: none;
+  }
+}

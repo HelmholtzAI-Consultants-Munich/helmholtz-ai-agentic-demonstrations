@@ -1,0 +1,120 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { Image } from 'astro:assets';
+import { url } from '../lib/url';
+
+type Props = { project: CollectionEntry<'projects'> } | { more: number; href: string };
+
+const props = Astro.props;
+
+// Fit the card's crop region into the 16:10 thumbnail: grow it around its centre, then position the image with CSS.
+function cover(width: number, height: number, [l, t, r, b] = [0, 0, 0, 0]) {
+  let w = (1 - l - r) * width;
+  let h = (1 - t - b) * height;
+  const cx = l * width + w / 2;
+  const cy = t * height + h / 2;
+  if (w / h > 1.6) {
+    h = Math.min(w / 1.6, height);
+    w = h * 1.6;
+  } else {
+    w = Math.min(h * 1.6, width);
+    h = w / 1.6;
+  }
+  const x = Math.min(Math.max(cx - w / 2, 0), width - w);
+  const y = Math.min(Math.max(cy - h / 2, 0), height - h);
+  return `width: ${(100 * width) / w}%; left: ${(-100 * x) / w}%; top: ${(-100 * y) / h}%`;
+}
+---
+
+{'project' in props ? (
+  <a class="card" href={url(`/${props.project.data.cluster.id}/${props.project.id}`)} style={`view-transition-name: project-${props.project.id}`}>
+    {'phrase' in props.project.data.card ? (
+      <span class="thumb phrase"><span>{props.project.data.card.phrase}</span></span>
+    ) : props.project.data.card.light ? (
+      <span class="thumb light"><Image src={props.project.data.card.image} alt="" width={400} /></span>
+    ) : (
+      <span class="thumb">
+        <Image src={props.project.data.card.image} alt="" width={800} style={cover(props.project.data.card.image.width, props.project.data.card.image.height, props.project.data.card.crop)} />
+      </span>
+    )}
+    <span class="label">{props.project.data.short ?? props.project.data.name}</span>
+  </a>
+) : (
+  <a class="card" href={props.href}>
+    <span class="thumb more"><span>•••</span></span>
+    <span class="label">{props.more} more</span>
+  </a>
+)}
+
+<style>
+  .card {
+    display: block;
+    padding: 0.45em;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--white);
+    text-decoration: none;
+    cursor: zoom-in;
+    pointer-events: auto;
+  }
+
+  .card:hover {
+    translate: 0 -0.2em;
+  }
+
+  .thumb {
+    position: relative;
+    display: grid;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    border-radius: calc(var(--radius) - 0.3em);
+    background: var(--surface);
+    container-type: inline-size;
+  }
+
+  .thumb :global(img) {
+    position: absolute;
+    max-width: none;
+    height: auto;
+  }
+
+  .thumb.light {
+    background: var(--white);
+  }
+
+  .thumb.light :global(img) {
+    inset: 8%;
+    width: 84%;
+    height: 84%;
+    object-fit: contain;
+  }
+
+  /* text-only tiles: the text is sized relative to the tile, so it scales like an image */
+  .thumb.phrase, .thumb.more {
+    place-items: center start;
+    background: color-mix(in srgb, var(--accent) 10%, var(--white));
+    color: var(--accent);
+  }
+
+  .thumb.phrase > span {
+    padding: 0 8cqi;
+    font: 700 11cqi/1.05 var(--font-heading);
+  }
+
+  .thumb.more {
+    place-items: center;
+  }
+
+  .thumb.more > span {
+    font: 700 22cqi/1 var(--font-heading);
+    letter-spacing: 0.1em;
+  }
+
+  .label {
+    display: block;
+    min-height: 3.6em;
+    padding: 0.45em 0.15em 0.1em;
+    font-size: 0.82em;
+    line-height: 1.2;
+  }
+</style>

@@ -1,0 +1,212 @@
+---
+import type { GetStaticPaths, InferGetStaticPropsType } from 'astro';
+import { getEntries, render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import PersonBox from '../../components/PersonBox.astro';
+import SlideImage from '../../components/SlideImage.astro';
+import { getPortfolio } from '../../lib/portfolio';
+import { url } from '../../lib/url';
+
+export const getStaticPaths = (async () => {
+    const portfolio = await getPortfolio();
+    return portfolio.flatMap(({ cluster, projects }) =>
+        projects.map((project, i) => ({
+            params: { cluster: cluster.id, project: project.id },
+            props: { cluster, project, prev: projects[i - 1], next: projects[i + 1], position: `${i + 1} / ${projects.length}` },
+        })),
+    );
+}) satisfies GetStaticPaths;
+
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
+const { cluster, project, prev, next, position } = Astro.props;
+
+// reference() doesn't check that the entry exists, so a typo would silently show nothing: fail the build instead
+const teams = await getEntries(project.data.teams);
+const consultants = await getEntries(project.data.consultants);
+const missing = [...project.data.teams, ...project.data.consultants].filter((_, i) => ![...teams, ...consultants][i]);
+if (missing.length) throw new Error(`${project.id}: unknown ${missing.map((ref) => `${ref.collection} "${ref.id}"`).join(', ')}`);
+
+const { Content } = await render(project);
+const text = (project.body ?? '').trim();
+const stacked = text.length < 160; // short text goes above the images, longer text beside them
+---
+
+<Base title={project.data.title}>
+    <main>
+        <a class="backdrop" href={url(`/${cluster.id}`)} aria-label={`Back to ${cluster.data.name}`}></a>
+        <article class="slide" style={`--accent: ${cluster.data.color}; view-transition-name: project-${project.id}`}>
+            <div class="slide-top">
+                <nav><a href={url('/')}>Overview</a> / <a href={url(`/${cluster.id}`)}>{cluster.data.name}</a></nav>
+                <span class="count">{position}</span>
+            </div>
+            <h1>{project.data.title}</h1>
+            <div class:list={['slide-body', { stacked }]}>
+                {text && <div class="text"><Content /></div>}
+                {project.data.images.length > 0 && <div class="shots">{project.data.images.map((img) => <SlideImage {...img} />)}</div>}
+            </div>
+            <footer class="meta">
+                <div>
+                    <h2>Team</h2>
+                    {teams.map((team) => (
+                        <a class="team" href={team.data.url} title="Team page on helmholtz.ai"><strong>{team.data.name}</strong>({team.data.center})</a>
+                    ))}
+                </div>
+                {consultants.length > 0 && (
+                    <div>
+                        <h2>Consultants</h2>
+                        {consultants.map((person) => <PersonBox person={person} />)}
+                    </div>
+                )}
+            </footer>
+        </article>
+        <nav class="pager">
+            {prev ? <a href={url(`/${cluster.id}/${prev.id}`)}>← {prev.data.short ?? prev.data.name}</a> : <span />}
+            {next && <a href={url(`/${cluster.id}/${next.id}`)}>{next.data.short ?? next.data.name} →</a>}
+        </nav>
+    </main>
+</Base>
+
+<style>
+  .slide {
+    position: relative;
+    box-sizing: border-box;
+    max-width: 80rem;
+    aspect-ratio: 16 / 9;
+    margin: 0 auto;
+    padding: 1.5rem 2.5rem 2.5rem;
+    border: 1.5px solid color-mix(in srgb, var(--accent) 45%, var(--white));
+    border-radius: var(--radius-large);
+    background: color-mix(in srgb, var(--white) 88%, transparent);
+    backdrop-filter: blur(3px);
+  }
+
+  .slide-top {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+  }
+
+  .count {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  h1 {
+    margin: 0.4em 0 0.9em;
+    font-size: clamp(1.8rem, 3vw, 2.6rem);
+  }
+
+  .slide-body {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: 2.5rem;
+    align-items: start;
+    font-size: 1.15rem;
+  }
+
+  .slide-body > :only-child, .stacked > * {
+    grid-column: 1 / -1;
+  }
+
+  /* beside a long column of images the text stays in view while scrolling */
+  .slide-body:not(.stacked) > .text:not(:only-child) {
+    position: sticky;
+    top: 5rem;
+  }
+
+  .text > :global(:first-child) {
+    margin-top: 0;
+  }
+
+  .shots {
+    display: grid;
+    gap: 1rem;
+  }
+
+  .stacked .shots {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(22rem, 40%)), 1fr));
+    align-items: start;
+  }
+
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem 2.5rem;
+    margin-top: 2rem;
+    padding-top: 1.25rem;
+    border-top: 1.5px solid var(--border);
+  }
+
+  .meta > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+  }
+
+  .meta h2 {
+    margin: 0 0.4rem 0 0;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+  }
+
+  .team {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.5em;
+    padding: 0.35em 1em;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-pill);
+    background: var(--white);
+    font-size: 0.85rem;
+    text-decoration: none;
+  }
+
+  .team strong {
+    font-family: var(--font-heading);
+    letter-spacing: 0.03em;
+  }
+
+  /* external-link icon: the team page is on helmholtz.ai */
+  .team::after {
+    content: "";
+    width: 0.9em;
+    height: 0.9em;
+    align-self: center;
+    background: currentColor;
+    mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3'/></svg>") center / contain no-repeat;
+  }
+
+  .pager {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    max-width: 80rem;
+    margin: 1rem auto 0;
+    pointer-events: none;
+  }
+
+  .pager a {
+    pointer-events: auto;
+  }
+
+  @media (width < 60rem), (height < 36rem) {
+    .slide {
+      aspect-ratio: auto;
+      padding: 1.25rem;
+    }
+
+    .slide-body {
+      grid-template-columns: 1fr;
+      font-size: 1rem;
+    }
+
+    .slide-body > .text {
+      position: static !important;
+    }
+  }
+</style>

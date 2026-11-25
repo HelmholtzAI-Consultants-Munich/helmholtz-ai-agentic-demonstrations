@@ -1,0 +1,36 @@
+---
+// A source image, shown the way the slide shows it. The file itself is not
+// edited: if the slide crops the image, the crop is done with CSS.
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+
+interface Props {
+  src: ImageMetadata;
+  alt?: string;
+  crop?: [number, number, number, number]; // left, top, right, bottom (fractions)
+  small?: boolean;
+}
+
+const { src, alt = '', crop, small } = Astro.props;
+const [l, t, r, b] = crop ?? [0, 0, 0, 0];
+const w = 1 - l - r; // visible share of the width
+const h = 1 - t - b; // visible share of the height
+---
+
+<figure class:list={['shot', { small }]}>
+  {crop ? (
+    <div class="crop" style={`aspect-ratio: ${src.width * w} / ${src.height * h}`}>
+      <Image src={src} alt={alt} style={`width: ${100 / w}%; left: ${(-100 * l) / w}%; top: ${(-100 * t) / h}%`} />
+    </div>
+  ) : (
+    <Image src={src} alt={alt} />
+  )}
+</figure>
+
+<style>
+  .shot { margin: 0; }
+  .shot > :global(img) { display: block; width: auto; max-width: 100%; height: auto; max-height: 75vh; }
+  .small { max-width: 9rem; }
+  .crop { position: relative; overflow: hidden; }
+  .crop :global(img) { position: absolute; max-width: none; height: auto; }
+</style>

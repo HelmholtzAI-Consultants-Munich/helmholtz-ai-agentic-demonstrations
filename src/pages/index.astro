@@ -1,0 +1,17 @@
+---
+import Base from '../layouts/Base.astro';
+import Overview from '../components/Overview.astro';
+---
+
+<Base title="Agentic Consulting and Software">
+	<script is:inline slot="head">
+		// play the power-on animation only on the first visit in a session
+		try {
+			if (!sessionStorage.getItem('powered-on')) {
+				sessionStorage.setItem('powered-on', '1');
+				document.documentElement.classList.add('power-on');
+			}
+		} catch {}
+	</script>
+	<Overview />
+</Base>
