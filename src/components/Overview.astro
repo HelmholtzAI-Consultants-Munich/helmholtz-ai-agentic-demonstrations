@@ -331,8 +331,14 @@ const camera = cameras[portfolio.findIndex(({ cluster }) => cluster.id === focus
 
   @media (width < 60rem), (height < 36rem) {
     main {
-      --overview-width: auto;
+      /* not `auto`: .overview is size-contained and has auto margins, so it would shrink to nothing */
+      --overview-width: 100%;
       padding-top: 5rem;
+    }
+
+    /* the title sits below the logo tab here, so it needs no room beside it */
+    .intro {
+      padding-left: 0;
     }
 
     .canvas {
@@ -368,7 +374,7 @@ const camera = cameras[portfolio.findIndex(({ cluster }) => cluster.id === focus
     }
 
     .cards li {
-      width: calc((100% - 1em) / 2);
+      width: min(14rem, max(7.5rem, calc((100% - 2em) / 3)));
     }
 
     .zoomed .cluster:not(.focus), .zoomed .chip {
