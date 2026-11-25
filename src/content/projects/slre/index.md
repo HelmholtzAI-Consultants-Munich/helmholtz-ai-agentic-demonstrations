@@ -8,8 +8,6 @@ teams: [energy]
 images:
   - src: ./image37.png
     crop: [0.0345, 0.0324, 0.0363, 0.2276]
-  - src: ./image19.png
-    small: true
 card:
   image: ./image37.png
 ---
@@ -23,7 +21,7 @@ In collaboration with federal and state authorities
 
 ↪ **AI assistant** connects scientific models and stakeholders to support regional water decisions 💧✅
 
-**solution-lab-rur-erft.org**
+**[solution-lab-rur-erft.org](https://solution-lab-rur-erft.org)**
 
 **ASK**
 
