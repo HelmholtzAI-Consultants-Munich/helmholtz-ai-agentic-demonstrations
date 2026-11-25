@@ -1,0 +1,50 @@
+---
+import { getEntry, type CollectionEntry } from 'astro:content';
+import { Image } from 'astro:assets';
+
+interface Props {
+  person: CollectionEntry<'people'>;
+}
+
+const { person } = Astro.props;
+const team = await getEntry(person.data.team);
+if (!team) throw new Error(`${person.id}: unknown team "${person.data.team.id}"`);
+const initials = person.data.name.split(" ").map((w) => w[0]).join("").slice(0, 2);
+---
+
+<div class="person">
+  {person.data.photo ? <Image src={person.data.photo} alt="" width={160} /> : <span class="initials">{initials}</span>}
+  <span>{person.data.name}<small>{person.data.role}, {team.data.center}</small></span>
+</div>
+
+<style>
+  .person {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.8rem;
+    padding: 0.4rem 1.2rem 0.4rem 0.4rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    background: var(--white);
+  }
+
+  .person :global(img), .initials {
+    width: 3.2rem;
+    height: 3.2rem;
+    border-radius: 50%;
+    object-fit: cover;
+    object-position: 46% 20%;
+  }
+
+  .initials {
+    display: grid;
+    place-items: center;
+    background: var(--surface);
+    font-family: var(--font-heading);
+  }
+
+  small {
+    display: block;
+    color: var(--text-muted);
+  }
+</style>

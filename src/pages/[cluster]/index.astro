@@ -1,0 +1,22 @@
+---
+import type { GetStaticPaths, InferGetStaticPropsType } from 'astro';
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Overview from '../../components/Overview.astro';
+
+export const getStaticPaths = (async () => {
+    const clusters = await getCollection('clusters');
+    return clusters.map((cluster) => ({
+        params: { cluster: cluster.id },
+        props: { cluster },
+    }));
+}) satisfies GetStaticPaths;
+
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
+
+const { cluster } = Astro.props;
+---
+
+<Base title={cluster.data.name}>
+    <Overview focus={cluster.id} />
+</Base>
