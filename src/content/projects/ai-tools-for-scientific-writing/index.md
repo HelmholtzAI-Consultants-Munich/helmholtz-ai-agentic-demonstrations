@@ -1,12 +1,13 @@
 ---
 title: "Teaching: AI tools for scientific writing"
 name: AI Tools for Scientific Writing
+summary: "A course on using AI tools responsibly for literature discovery, writing and editing, and prompting in scientific research."
 cluster: education
 order: 7
-slides: [32]
 teams: [matter]
 images:
   - src: ./p32_399.png
+    alt: "Writing workflow from idea to outline, draft, polish, critique and verification, with example tools, keeping the human in the loop"
     crop: [0, 0.1405, 0, 0.3445]
 card:
   image: ./p32_399.png

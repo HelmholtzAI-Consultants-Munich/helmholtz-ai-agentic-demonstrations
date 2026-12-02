@@ -1,11 +1,12 @@
 ---
-import type { CollectionEntry } from 'astro:content';
+import { getEntries, type CollectionEntry } from 'astro:content';
 import { Image } from 'astro:assets';
 import { url } from '../lib/url';
 
-type Props = { project: CollectionEntry<'projects'> } | { more: number; href: string };
+type Props = ({ project: CollectionEntry<'projects'> } | { more: number; href: string }) & { tabindex?: number };
 
 const props = Astro.props;
+const teams = 'project' in props ? await getEntries(props.project.data.teams) : [];
 
 // Fit the card's crop region into the 16:10 thumbnail: grow it around its centre, then position the image with CSS.
 function cover(width: number, height: number, [l, t, r, b] = [0, 0, 0, 0]) {
@@ -27,9 +28,16 @@ function cover(width: number, height: number, [l, t, r, b] = [0, 0, 0, 0]) {
 ---
 
 {'project' in props ? (
-  <a class="card" href={url(`/${props.project.data.cluster.id}/${props.project.id}`)} style={`view-transition-name: project-${props.project.id}`}>
+  <a
+    class="card"
+    href={url(`/${props.project.data.cluster.id}/${props.project.id}`)}
+    tabindex={props.tabindex}
+    data-teams={teams.map((team) => team.id).join(' ')}
+    data-team-names={teams.map((team) => `${team.data.name} (${team.data.center})`).join(', ')}
+    style={`view-transition-name: project-${props.project.id}`}
+  >
     {'phrase' in props.project.data.card ? (
-      <span class="thumb phrase"><span>{props.project.data.card.phrase}</span></span>
+      <span class="thumb phrase" aria-hidden="true"><span>{props.project.data.card.phrase}</span></span>
     ) : props.project.data.card.light ? (
       <span class="thumb light"><Image src={props.project.data.card.image} alt="" width={400} /></span>
     ) : (
@@ -38,9 +46,13 @@ function cover(width: number, height: number, [l, t, r, b] = [0, 0, 0, 0]) {
       </span>
     )}
     <span class="label">{props.project.data.short ?? props.project.data.name}</span>
+    <span class="summary">
+      <strong aria-hidden="true">{props.project.data.short ?? props.project.data.name}</strong>
+      <span class="about">{props.project.data.summary}</span>
+    </span>
   </a>
 ) : (
-  <a class="card" href={props.href}>
+  <a class="card" href={props.href} tabindex={props.tabindex}>
     <span class="thumb more"><span>•••</span></span>
     <span class="label">{props.more} more</span>
   </a>
@@ -48,6 +60,7 @@ function cover(width: number, height: number, [l, t, r, b] = [0, 0, 0, 0]) {
 
 <style>
   .card {
+    position: relative;
     display: block;
     padding: 0.45em;
     border: 1px solid var(--border);
@@ -56,10 +69,21 @@ function cover(width: number, height: number, [l, t, r, b] = [0, 0, 0, 0]) {
     text-decoration: none;
     cursor: zoom-in;
     pointer-events: auto;
+    transition: box-shadow var(--quick), translate var(--quick), opacity var(--quick), filter var(--quick);
   }
 
   .card:hover {
     translate: 0 -0.2em;
+  }
+
+  .card:is(:hover, :focus-visible) {
+    z-index: 1;
+  }
+
+  /* filtered out by the team filter */
+  .card.dimmed {
+    opacity: 0.3;
+    filter: grayscale(1);
   }
 
   .thumb {
@@ -92,8 +116,7 @@ function cover(width: number, height: number, [l, t, r, b] = [0, 0, 0, 0]) {
   /* text-only tiles: the text is sized relative to the tile, so it scales like an image */
   .thumb.phrase, .thumb.more {
     place-items: center start;
-    background: color-mix(in srgb, var(--accent) 10%, var(--white));
-    color: var(--accent);
+    background: var(--highlight-blue);
   }
 
   .thumb.phrase > span {
@@ -112,9 +135,75 @@ function cover(width: number, height: number, [l, t, r, b] = [0, 0, 0, 0]) {
 
   .label {
     display: block;
-    min-height: 3.6em;
+    min-height: 2.4em;
     padding: 0.45em 0.15em 0.1em;
-    font-size: 0.82em;
     line-height: 1.2;
+  }
+
+  /* the one-line summary: part of the link text for screen readers, shown over the card when zoomed in (it may grow below a short card) */
+  .summary {
+    position: absolute;
+    inset: 0 0 auto;
+    min-height: 100%;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    justify-content: safe center;
+    gap: 0.35em;
+    padding: 0.5em;
+    border-radius: inherit;
+    background: var(--blue);
+    color: var(--white);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--quick);
+  }
+
+  .summary strong {
+    font: 700 0.85em/1.1 var(--font-heading);
+    letter-spacing: 0.03em;
+  }
+
+  .about {
+    font-size: 0.68em;
+    line-height: 1.3;
+    overflow-wrap: break-word;
+  }
+
+  /* small screens list the cards: thumbnail on the left, name and summary beside it */
+  @media (width < 60rem), (height < 36rem) {
+    .card {
+      display: grid;
+      grid-template-columns: minmax(6rem, 35%) 1fr;
+      grid-template-rows: auto 1fr;
+      column-gap: 0.8rem;
+    }
+
+    .thumb {
+      grid-row: span 2;
+      align-self: start;
+    }
+
+    .summary {
+      position: static;
+      min-height: 0;
+      padding: 0 0.15em 0.3em;
+      background: none;
+      color: var(--text-muted);
+      opacity: 1;
+    }
+
+    .summary strong {
+      display: none;
+    }
+
+    .about {
+      font-size: 0.85em;
+    }
+
+    .label {
+      min-height: 0;
+      font-size: 0.95em;
+    }
   }
 </style>

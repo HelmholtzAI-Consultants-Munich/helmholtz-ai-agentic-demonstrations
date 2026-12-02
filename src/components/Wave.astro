@@ -1,10 +1,18 @@
-<canvas class="wave" aria-hidden="true"></canvas>
+---
+interface Props {
+  calm?: boolean;
+}
+
+const { calm } = Astro.props;
+---
+
+<canvas class:list={['wave', { calm }]} aria-hidden="true"></canvas>
 
 <script>
   // Two ribbons of dots drifting across the page: a thick cyan one and a thin mint one.
   const canvas = document.querySelector<HTMLCanvasElement>('.wave')!;
   const ctx = canvas.getContext('2d')!;
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('paused');
   const gap = 20;
 
   function resize() {
@@ -32,13 +40,14 @@
         ctx.fill();
       }
     }
-    if (!still) requestAnimationFrame(draw);
+    if (!still()) requestAnimationFrame(draw);
   }
 
   addEventListener('resize', () => {
     resize();
-    if (still) draw();
+    if (still()) draw();
   });
+  addEventListener('motionchange', () => still() || draw());
   resize();
   draw();
 </script>
@@ -51,5 +60,9 @@
     width: 100%;
     height: 100%;
     view-transition-name: wave;
+  }
+
+  .calm {
+    opacity: 0.35;
   }
 </style>

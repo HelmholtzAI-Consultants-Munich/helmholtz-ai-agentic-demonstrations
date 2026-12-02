@@ -7,10 +7,13 @@ import { getNeighbours } from '../lib/portfolio';
 import { url } from '../lib/url';
 
 interface Props {
-    title: string;
+    title?: string; // the page's own name; the overview has none
+    description: string;
+    calm?: boolean; // a quieter wave behind long text
 }
 
-const { title } = Astro.props;
+const { title, description, calm } = Astro.props;
+const site = 'Agentic AI projects from Helmholtz AI';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const { prev, next } = await getNeighbours(Astro.url.pathname.slice(base.length).replace(/\/$/, '') || '/');
 ---
@@ -18,33 +21,75 @@ const { prev, next } = await getNeighbours(Astro.url.pathname.slice(base.length)
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width" />
-    <title>{title}</title>
+    <title>{title ? `${title} – ${site}` : site}</title>
+    <meta name="description" content={description} />
     <link rel="icon" type="image/png" href={url('/favicon.png')} />
     <link rel="apple-touch-icon" href={url('/apple-touch-icon.png')} />
-    {prev && <link rel="prev" href={prev} />}
-    <link rel="next" href={next} />
+    {prev && <link rel="prev" href={prev.href} />}
+    {next && <link rel="next" href={next.href} />}
     <Font cssVariable="--font-heading" preload />
     <Font cssVariable="--font-body" preload />
+    <script is:inline>
+      try {
+        if (localStorage.getItem('motion') === 'paused') document.documentElement.classList.add('paused');
+      } catch {}
+    </script>
     <slot name="head" />
   </head>
   <body>
-    <Wave />
+    <Wave calm={calm} />
     <header class="brand">
-      <a href="https://www.helmholtz.ai/">
-        <Image src={logo} alt="Helmholtz AI" height={30} densities={[1, 2]} loading="eager" />
+      <a href={url('/')}>
+        <Image src={logo} alt="Helmholtz AI: overview of the agentic AI projects" height={30} densities={[1, 2]} loading="eager" />
       </a>
     </header>
     <slot />
-    <footer class="band"><a href="https://www.helmholtz.ai/">Helmholtz AI</a></footer>
+    <footer class="band">
+      <div class="corner">
+        <button type="button" class="motion">Pause animation</button>
+        <a href="https://www.helmholtz.ai/legal-notice/">Legal notice</a>
+        <button type="button" class="privacy-link">Privacy notice</button>
+        <dialog id="privacy" class="privacy">
+          <div>
+            <h2>Privacy notice</h2>
+            <p>This site is hosted on GitHub Pages: GitHub, a US company, logs visitors' IP addresses.</p>
+            <p>Three variables are stored in the end user's browser: whether the animation is paused, the team filtering options, and whether the opening animation has been played.</p>
+            <p>We do not utilize other analytics or cookies.</p>
+            <form method="dialog"><button class="close">Close</button></form>
+          </div>
+        </dialog>
+      </div>
+      <a href="https://www.helmholtz.ai/">Helmholtz AI</a>
+    </footer>
 
     <script>
       // ← and → step through the site like the slide deck, Esc zooms out
       const keys: Record<string, string> = { ArrowLeft: 'link[rel=prev]', ArrowRight: 'link[rel=next]', Escape: '.backdrop' };
       addEventListener('keydown', (e) => {
-        if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+        if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || (e.target as Element).closest('select, input, textarea')) return;
+        if (document.querySelector('dialog[open]')) return; // Esc closes the privacy notice, nothing else
         const link = keys[e.key] && document.querySelector<HTMLAnchorElement | HTMLLinkElement>(keys[e.key]);
         if (link) location.href = link.href;
       });
+
+      // pausing stops the wave and the lights on the traces, for this and later visits
+      const motion = document.querySelector<HTMLButtonElement>('.motion')!;
+      const root = document.documentElement;
+      const label = () => (motion.textContent = root.classList.contains('paused') ? 'Play animation' : 'Pause animation');
+      label();
+      motion.addEventListener('click', () => {
+        const paused = root.classList.toggle('paused');
+        label();
+        try {
+          localStorage.setItem('motion', paused ? 'paused' : 'on');
+        } catch {}
+        dispatchEvent(new Event('motionchange'));
+      });
+
+      // the privacy notice covers the page: a click outside it only closes it
+      const privacy = document.querySelector<HTMLDialogElement>('#privacy')!;
+      document.querySelector('.privacy-link')!.addEventListener('click', () => privacy.showModal());
+      privacy.addEventListener('click', (e) => e.target === privacy && privacy.close());
     </script>
   </body>
 </html>
@@ -55,7 +100,7 @@ const { prev, next } = await getNeighbours(Astro.url.pathname.slice(base.length)
     position: fixed;
     top: 0;
     left: 0;
-    z-index: 10;
+    z-index: 11;
     filter: drop-shadow(0 2px 0 var(--cyan));
     view-transition-name: brand;
   }
@@ -65,6 +110,10 @@ const { prev, next } = await getNeighbours(Astro.url.pathname.slice(base.length)
     padding: 1rem 3.2rem 1rem 1.25rem;
     background: var(--white);
     clip-path: polygon(0 0, 100% 0, calc(100% - 2.2rem) 100%, 0 100%);
+  }
+
+  .brand a:focus-visible {
+    outline-offset: -5px;
   }
 
   .brand img {
@@ -81,11 +130,13 @@ const { prev, next } = await getNeighbours(Astro.url.pathname.slice(base.length)
     justify-content: flex-end;
     align-items: flex-end;
     background: linear-gradient(var(--cyan), var(--cyan)) bottom / 100% 0.55rem no-repeat;
+    pointer-events: none;
     view-transition-name: band;
   }
 
   .band::before {
     content: "";
+    order: 1;
     width: 12rem;
     height: 1.3rem;
     margin-right: -1.6rem;
@@ -93,19 +144,160 @@ const { prev, next } = await getNeighbours(Astro.url.pathname.slice(base.length)
     clip-path: polygon(1.3rem 0, 100% 0, 100% 100%, 0 100%);
   }
 
-  .band a {
+  .band > a {
+    order: 2;
     padding: 0.5rem 1.5rem 0.45rem 2.8rem;
     background: var(--cyan);
-    color: var(--white);
+    color: var(--blue);
     font: 700 1rem/1.2 var(--font-heading);
     letter-spacing: 0.04em;
     text-decoration: none;
     clip-path: polygon(2.2rem 0, 100% 0, 100% 100%, 0 100%);
+    pointer-events: auto;
   }
 
-  @media (width < 60rem) {
+  .band > a:focus-visible {
+    outline-offset: -5px;
+  }
+
+  /* the pause button and the legal notice: bottom left of the map (the overview), or of the window */
+  .corner {
+    position: fixed;
+    bottom: 1rem;
+    left: 1.25rem;
+    left: anchor(--map left, 1.25rem);
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    font: 0.7rem var(--font-body);
+    white-space: nowrap;
+    pointer-events: auto;
+    view-transition-name: corner;
+  }
+
+  .corner a, .privacy-link {
+    color: var(--text-muted);
+  }
+
+  /* a button that reads like the link beside it */
+  .privacy-link {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    text-decoration: underline var(--cyan) 2px;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+
+  .privacy {
+    box-sizing: border-box;
+    width: min(30rem, calc(100% - 2rem));
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-large);
+    box-shadow: 0 1.5rem 3rem -1.5rem var(--blue);
+    background: var(--white);
+    color: var(--text);
+    font: 0.95rem/1.5 var(--font-body);
+    white-space: normal;
+  }
+
+  /* the padding sits inside, so a click on the backdrop is the only click on the dialog itself */
+  .privacy > div {
+    padding: 1.5rem 1.75rem;
+  }
+
+  .privacy h2 {
+    margin: 0 0 0.75rem;
+    font-size: 1.1rem;
+  }
+
+  .privacy p {
+    margin: 0 0 0.75rem;
+  }
+
+  .privacy form {
+    margin: 0;
+  }
+
+  .privacy .close {
+    margin-top: 0.5rem;
+    padding: 0.4rem 1.1rem;
+    border: 1.5px solid var(--blue);
+    border-radius: var(--radius-pill);
+    background: var(--white);
+    color: var(--blue);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .privacy::backdrop {
+    background: color-mix(in srgb, var(--blue) 20%, transparent);
+  }
+
+  .motion {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+    min-height: 1.5rem;
+    padding: 0 0.65rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    background: var(--white);
+    color: var(--text-muted);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .motion::before {
+    content: "";
+    width: 0.6em;
+    height: 0.7em;
+    border-inline: 0.2em solid currentColor;
+    box-sizing: border-box;
+  }
+
+  :global(.paused) .motion::before {
+    border: 0;
+    background: currentColor;
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
+  }
+
+  @media (pointer: coarse) {
+    .motion {
+      min-height: 2.75rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .motion {
+      display: none;
+    }
+  }
+
+  /* small or zoomed-in screens: logo and band scroll away instead of covering the content */
+  @media (width < 60rem), (height < 36rem) {
+    .brand {
+      position: absolute;
+    }
+
+    .band {
+      position: static;
+      flex-wrap: wrap;
+    }
+
     .band::before {
       width: 5rem;
+    }
+
+    /* its own row above the band */
+    .corner {
+      position: static;
+      flex: 1 0 100%;
+      box-sizing: border-box;
+      margin-bottom: 1rem;
+      padding-left: 1rem;
     }
   }
 </style>

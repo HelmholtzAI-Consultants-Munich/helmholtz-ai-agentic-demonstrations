@@ -1,12 +1,13 @@
 ---
 title: The Virtual Human Initiative
 name: Virtual Human Initiative
+summary: "A Python package that gathers foundation models from the Computational Health Center and makes them easy to use for humans and agents."
 cluster: workflows
 order: 2
-slides: [13]
 teams: [health]
 images:
   - src: ./image15.png
+    alt: "A human figure with nested scales: organ, tissue, cell, protein, RNA and DNA"
 card:
   image: ./image15.png
   crop: [0.06, 0.27, 0.06, 0.28]

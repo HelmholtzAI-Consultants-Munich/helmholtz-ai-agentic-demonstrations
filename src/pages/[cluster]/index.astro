@@ -17,6 +17,6 @@ type Props = InferGetStaticPropsType<typeof getStaticPaths>;
 const { cluster } = Astro.props;
 ---
 
-<Base title={cluster.data.name}>
+<Base title={cluster.data.name} description={`${cluster.data.name}: agentic AI projects from the Helmholtz AI consultant teams.`}>
     <Overview focus={cluster.id} />
 </Base>

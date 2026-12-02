@@ -1,0 +1,59 @@
+# What we build, layer by layer; every keyword comes from a project in the portfolio
+- id: custom-agents
+  name: Custom agents
+  order: 1
+  tools:
+    - Multi-agent systems with critic review
+    - MCP servers for your databases
+    - Agent skills for your lab's methods
+- id: literature
+  name: Literature and knowledge
+  short: Literature
+  order: 2
+  tools:
+    - Agentic RAG over publications
+    - Full-text search and citation expansion
+    - From literature review to research proposal
+    - Assistants that work from your facility's documents
+    - Finding collaborators and research trends
+- id: evaluation
+  name: Trust and evaluation
+  short: Evaluation
+  order: 3
+  tools:
+    - Source tracking
+    - Hallucination guards
+    - RAGAS metrics
+    - LLM judges and benchmarks
+- id: scientific-workflows
+  name: Scientific workflows
+  order: 4
+  tools:
+    - RNA-Seq, end to end
+    - Protein and nanobody design
+    - Probe design for spatial transcriptomics
+    - Foundation models agents can use
+    - Climate and geospatial data
+    - Hydrology scenarios
+    - Automated scoring in a clinical setting
+- id: models
+  name: Models and hosting
+  short: Models
+  order: 5
+  tools:
+    - Helmholtz-hosted models (Blablador)
+    - Claude
+    - GPT
+    - DeepSeek
+    - Azure
+- id: deployment
+  name: Deployment and integration
+  short: Deployment
+  order: 6
+  tools:
+    - HPC and Helmholtz IT infrastructure
+    - Docker
+    - Apps in Microsoft Teams
+    - Inside RStudio
+    - Web apps with Helmholtz ID login
+    - Admin dashboards

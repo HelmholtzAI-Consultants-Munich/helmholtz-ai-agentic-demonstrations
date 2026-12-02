@@ -1,73 +1,85 @@
 ---
+import { getCollection } from 'astro:content';
 import Card from './Card.astro';
+import Panel from './Panel.astro';
+import TopBar from './TopBar.astro';
 import { getPortfolio } from '../lib/portfolio';
 import { url } from '../lib/url';
 
 interface Props {
-    focus?: string; // id of the cluster to zoom into
+    focus?: string; // id of the area to zoom into
 }
 
 const { focus } = Astro.props;
 const portfolio = await getPortfolio();
+const stack = (await getCollection('stack')).sort((a, b) => a.data.order - b.data.order);
 const maxCards = 8;
 
-// The map is a 1600 x 900 "slide". Each trace starts under the chip, leaves it through a pin,
-// bends at 45° and ends in a dot on its cluster (top left, top right, bottom left, bottom right).
+// The map is a 1440 x 1120 board (72em x 56em, 1em = 20 units): the backbone of the agentic stack along the top, the four areas below.
+// Each trace leaves the backbone at a pad and ends under the area's name, which sits on the top edge of its tile.
 const traces = [
-    { path: 'M 740 420 V 300 L 715 275 H 680', dot: [680, 275] },
-    { path: 'M 860 420 V 300 L 885 275 H 920', dot: [920, 275] },
-    { path: 'M 740 480 V 600 L 715 625 H 680', dot: [680, 625] },
-    { path: 'M 860 480 V 600 L 885 625 H 920', dot: [920, 625] },
+    'M 345 90 V 120',
+    'M 1095 90 V 120',
+    'M 710 90 V 605 L 690 625 H 365 L 345 645',
+    'M 730 90 V 605 L 750 625 H 1075 L 1095 645',
 ];
-const pins = [740, 764, 788, 812, 836, 860].map((x) => `M${x} 375v10M${x} 515v10`).join('');
+const centres = [[345, 367.5], [1095, 367.5], [345, 892.5], [1095, 892.5]];
 
-// Zooming in scales the map 1.65 times around these points: the cluster lands near the middle
-// and the edges of its neighbours stay in view.
-const cameras = ['-12.10% -13.46%', '112.10% -13.46%', '-12.10% 113.46%', '112.10% 113.46%'];
-const camera = cameras[portfolio.findIndex(({ cluster }) => cluster.id === focus)];
+// Zooming in scales the board around the point that moves the area's centre to the middle of the view.
+const scale = 1.5;
+const centre = centres[portfolio.findIndex(({ cluster }) => cluster.id === focus)];
+const origin = centre && [centre[0] / 1440, centre[1] / 1120].map((c) => `${(scale * 100 * c - 50) / (scale - 1)}%`).join(' ');
 ---
 
+{focus && <TopBar area={focus} filter />}
 <main class:list={['overview-page', { 'zoomed-page': focus }]}>
-  {focus && <a class="backdrop" href={url('/')} aria-label="Back to the overview"></a>}
-  <div class="intro">
-    <h1>{focus ? <a href={url('/')}>Agentic Consulting and Software</a> : 'Agentic Consulting and Software'}</h1>
-    <p>Selected projects in agentic AI consulting</p>
-  </div>
+  {focus && <a class="backdrop" href={url('/')} tabindex="-1" aria-hidden="true"></a>}
+  {!focus && <Panel />}
 
   <div class:list={['overview', { zoomed: focus }]}>
-    <div class="canvas" style={camera && `transform-origin: ${camera}`}>
-      <svg class="traces" viewBox="0 0 1600 900" aria-hidden="true">
-        <path class="pins" d={pins} />
-        {traces.map(({ path, dot }, i) => (
+    <div class="board" style={origin && `transform-origin: ${origin}; --scale: ${scale}`}>
+      <svg class="traces" viewBox="0 0 1440 1120" aria-hidden="true">
+        <!-- a soft blue glow around the light on a trace -->
+        <filter id="shine" filterUnits="userSpaceOnUse" x="0" y="0" width="1440" height="1120">
+          <feGaussianBlur in="SourceAlpha" stdDeviation="4" result="blur" />
+          <feFlood />
+          <feComposite in2="blur" operator="in" result="glow" />
+          <feMerge><feMergeNode in="glow" /><feMergeNode in="glow" /><feMergeNode in="glow" /><feMergeNode in="SourceGraphic" /></feMerge>
+        </filter>
+        {traces.map((d, i) => (
           <>
-            <path class={`trace t${i + 1}`} d={path} pathLength="100" />
-            <path class="pulse" d={path} pathLength="100" style={`animation-delay: ${i * -0.6}s`} />
-            <circle cx={dot[0]} cy={dot[1]} r="8" style={`fill: ${portfolio[i].cluster.data.color}`} />
+            <path class={`trace t${i + 1}`} d={d} pathLength="100" />
+            <path class={`pulse p${i + 1}`} d={d} pathLength="100" />
+            <circle cx={d.split(' ')[1]} cy="90" r="7" />
           </>
         ))}
       </svg>
 
-      <a class="chip" href={url('/stack')}>
-        <strong>Agentic<br />Stack</strong>
-        <small>Read more about what we implement</small>
-      </a>
+      <div class="backbone" aria-hidden={focus ? 'true' : undefined}>
+        <h2><a href={url('/stack')} tabindex={focus ? -1 : undefined}>Agentic stack <span aria-hidden="true">→</span></a></h2>
+        <ul>{stack.map((layer) => <li>{layer.data.short ?? layer.data.name}</li>)}</ul>
+      </div>
 
       {portfolio.map(({ cluster, projects }, i) => {
         const isFocus = cluster.id === focus;
+        const hidden = focus && !isFocus; // zoomed past: visible at the edges, but out of the keyboard and screen reader order
         const overflow = !isFocus && projects.length > maxCards;
         const shown = overflow ? projects.slice(0, maxCards - 1) : projects;
         const count = shown.length + (overflow ? 1 : 0);
         const cols = Math.min(4, Math.ceil(count / 2));
+        const Heading = isFocus ? 'h1' : 'h2';
         return (
           <section
-            class:list={['cluster', { focus: isFocus }]}
-            style={`--i: ${i}; --accent: ${cluster.data.color}; --cols: ${cols}; --rows: ${Math.ceil(count / cols)}; view-transition-name: cluster-${cluster.id}`}
+            class:list={['area', { focus: isFocus }]}
+            style={`--i: ${i}; --cols: ${cols}; --rows: ${Math.ceil(count / cols)}; view-transition-name: area-${cluster.id}`}
+            aria-hidden={hidden ? 'true' : undefined}
           >
-            <h2>{isFocus ? cluster.data.name : <a href={url(`/${cluster.id}`)}>{cluster.data.name}</a>}</h2>
+            <Heading>{isFocus ? cluster.data.name : <a href={url(`/${cluster.id}`)} tabindex={hidden ? -1 : undefined}>{cluster.data.name}</a>}</Heading>
             <ul class="cards">
-              {shown.map((project) => <li><Card project={project} /></li>)}
-              {overflow && <li><Card more={projects.length - shown.length} href={url(`/${cluster.id}`)} /></li>}
+              {shown.map((project) => <li><Card project={project} tabindex={hidden ? -1 : undefined} /></li>)}
+              {overflow && <li><Card more={projects.length - shown.length} href={url(`/${cluster.id}`)} tabindex={hidden ? -1 : undefined} /></li>}
             </ul>
+            {!hidden && <p class="empty" hidden>No projects from this team here. <button type="button">Show all teams</button></p>}
           </section>
         );
       })}
@@ -77,67 +89,48 @@ const camera = cameras[portfolio.findIndex(({ cluster }) => cluster.id === focus
 
 <style>
   main {
-    --overview-width: min(100%, calc((100dvh - 12.75rem) * 16 / 9));
     box-sizing: border-box;
     display: flex;
-    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 3.5rem;
     min-height: 100dvh;
-    padding-top: 1.75rem;
+    padding: 5.5rem 2.5rem 4rem;
     overflow: clip;
   }
 
-  /* the title shares the top row with the logo tab: it starts after the tab, or at the map's edge if that is further right */
-  .intro {
-    box-sizing: border-box;
-    width: var(--overview-width);
-    margin: 0 auto 1rem;
-    padding-left: max(0px, 16.75rem - (100vw - var(--overview-width)) / 2);
-  }
-
-  h1 {
-    position: relative;
-    width: fit-content;
-    margin: 0;
-    font-size: clamp(1.8rem, 3.2vw, 2.8rem);
-    view-transition-name: site-title;
-  }
-
-  h1 a {
-    text-decoration: none;
-  }
-
-  .intro p {
-    margin: 0.2em 0 0;
-    font-size: 1.25rem;
-    color: var(--text-muted);
-  }
-
-  .zoomed-page h1 {
-    font-size: 1.35rem;
-  }
-
-  .zoomed-page .intro p {
-    display: none;
-  }
-
   .overview {
-    width: var(--overview-width);
-    margin: auto;
-    clip-path: inset(0 -100vmax -100vmax);
+    --fit: calc(100dvh - 9.5rem); /* the height the board may take */
+    flex: 1;
+    min-width: 0;
     container-type: inline-size;
   }
 
-  .canvas {
-    position: relative;
-    aspect-ratio: 16 / 9;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 13% minmax(0, 1fr);
-    grid-template-rows: repeat(2, minmax(0, 1fr));
-    font-size: 1.15cqw;
+  .zoomed-page .overview {
+    --fit: calc(100dvh - 10rem);
+    clip-path: inset(0 -100vmax -100vmax);
   }
 
-  .zoomed .canvas {
-    scale: 1.65;
+  /* the board is as large as fits both the width and the height */
+  .board {
+    position: relative;
+    width: 72em;
+    aspect-ratio: 72 / 56;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: 4.5em 2.5em minmax(0, 1fr) 3.5em minmax(0, 1fr);
+    column-gap: 3em;
+    font-size: min(100cqw / 72, var(--fit) / 56);
+  }
+
+  .zoomed .board {
+    scale: var(--scale);
+  }
+
+  /* the pause button lines up with the map's left edge */
+  .overview:not(.zoomed) .board {
+    anchor-name: --map;
   }
 
   /* zoomed in: clicks on empty space go through to the backdrop */
@@ -145,41 +138,8 @@ const camera = cameras[portfolio.findIndex(({ cluster }) => cluster.id === focus
     pointer-events: none;
   }
 
-  .zoomed :is(.cluster, .chip) {
+  .zoomed :is(.area, .backbone) {
     pointer-events: auto;
-  }
-
-  .chip {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    z-index: 1;
-    translate: -50% -50%;
-    width: 13%;
-    box-sizing: border-box;
-    aspect-ratio: 16 / 10;
-    display: grid;
-    place-content: center;
-    gap: 0.5em;
-    padding: 0 0.8em;
-    border-radius: var(--radius);
-    background: var(--blue);
-    color: var(--white);
-    text-align: center;
-    text-decoration: none;
-    box-shadow: 0 1em 2em -1em var(--blue);
-    view-transition-name: chip;
-  }
-
-  .chip strong {
-    font: 700 1.9em/1 var(--font-heading);
-    letter-spacing: 0.06em;
-  }
-
-  .chip small {
-    font-size: 0.8em;
-    line-height: 1.2;
-    color: var(--highlight-blue);
   }
 
   .traces {
@@ -194,90 +154,150 @@ const camera = cameras[portfolio.findIndex(({ cluster }) => cluster.id === focus
   .traces path {
     fill: none;
     stroke: var(--cyan);
-    stroke-width: 3;
+    stroke-width: calc(3px + 3px * var(--lit, 0));
     transition: stroke-width var(--quick);
   }
 
-  .traces .pins {
-    stroke: var(--blue);
+  .traces circle {
+    fill: var(--mint);
+    stroke: var(--white);
+    stroke-width: 3;
   }
 
+  /* a shiny light runs along the trace of the area under the pointer */
   .traces .pulse {
     stroke: var(--white);
+    stroke-width: 3px;
+    stroke-linecap: round;
     stroke-dasharray: 6 100;
+    opacity: var(--lit, 0);
+    filter: url(#shine);
     animation: pulse 2.4s linear infinite;
   }
 
-  .traces circle {
-    stroke: var(--white);
-    stroke-width: 4;
-    transform-box: fill-box;
-    transform-origin: center;
+  .traces feFlood {
+    flood-color: var(--cyan);
   }
 
-  .canvas:has(.cluster:nth-of-type(1):hover) .t1,
-  .canvas:has(.cluster:nth-of-type(2):hover) .t2,
-  .canvas:has(.cluster:nth-of-type(3):hover) .t3,
-  .canvas:has(.cluster:nth-of-type(4):hover) .t4 {
-    stroke-width: 6;
+  .board:has(.area:nth-of-type(1):is(:hover, :focus-within)) :is(.t1, .p1),
+  .board:has(.area:nth-of-type(2):is(:hover, :focus-within)) :is(.t2, .p2),
+  .board:has(.area:nth-of-type(3):is(:hover, :focus-within)) :is(.t3, .p3),
+  .board:has(.area:nth-of-type(4):is(:hover, :focus-within)) :is(.t4, .p4) {
+    --lit: 1;
   }
 
-  .cluster {
+  .backbone {
     position: relative;
+    grid-column: 1 / -1;
     display: flex;
-    flex-direction: column;
-    margin: 1cqw;
-    padding: 1.4em 1.7em;
-    border: 1.5px dashed color-mix(in srgb, var(--accent) 55%, var(--white));
+    align-items: center;
+    gap: 1.2em;
+    padding: 0 1.6em;
     border-radius: var(--radius-large);
-    background: color-mix(in srgb, var(--white) 82%, transparent);
-    backdrop-filter: blur(3px);
-    transition: border-color var(--quick);
+    background: var(--highlight-blue);
+    view-transition-name: backbone;
   }
 
-  .cluster:nth-of-type(odd) {
-    grid-column: 1;
+  .backbone h2 {
+    margin: 0;
+    font-size: 1.15em;
+    white-space: nowrap;
   }
 
-  .cluster:nth-of-type(even) {
-    grid-column: 3;
-  }
-
-  .cluster:hover {
-    border-color: var(--accent);
-  }
-
-  .cluster h2 {
-    margin: 0 0 0.5em;
-    font-size: 1.55em;
-    color: var(--accent);
-  }
-
-  .cluster h2 a {
+  .backbone h2 a {
     text-decoration: none;
   }
 
-  /* the whole cluster is clickable; the cards inside keep their own links */
-  .cluster h2 a::after {
+  .backbone ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4em;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .backbone li {
+    padding: 0.25em 0.75em;
+    border-radius: var(--radius-pill);
+    background: var(--white);
+    white-space: nowrap;
+  }
+
+  /* the whole backbone is the link to the stack page */
+  .backbone a::after {
     content: "";
     position: absolute;
     inset: 0;
     border-radius: inherit;
+  }
+
+  .backbone:hover {
+    box-shadow: 0 0 0 0.22em var(--cyan);
+  }
+
+  .area {
+    position: relative;
+    grid-row: 3;
+    display: flex;
+    flex-direction: column;
+    padding: 0 1em 1.2em;
+    border-radius: var(--radius-large);
+    background: color-mix(in srgb, var(--pale-blue) 90%, transparent);
+    backdrop-filter: blur(3px);
+    transition: background-color var(--quick);
+  }
+
+  .area:nth-of-type(n + 3) {
+    grid-row: 5;
+  }
+
+  .area:hover {
+    background: color-mix(in srgb, var(--highlight-blue) 70%, var(--pale-blue));
+  }
+
+  /* dimmed, but the text keeps enough contrast to read */
+  .zoomed :is(.area:not(.focus), .backbone) {
+    opacity: 0.72;
+  }
+
+  /* the area's name sits on the tile's top edge, where its trace ends */
+  .area :is(h1, h2) {
+    align-self: center;
+    margin: -1.15em 0 0.7em;
+    padding: 0.45em 1.1em;
+    border: 2px solid var(--cyan);
+    border-radius: var(--radius-pill);
+    background: var(--white);
+    font-size: 1.1em;
+    white-space: nowrap;
+  }
+
+  .area :is(h1, h2) a {
+    text-decoration: none;
+  }
+
+  /* the whole tile is clickable; the cards inside keep their own links */
+  .area h2 a::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-large);
     cursor: zoom-in;
   }
 
   /* every card has the same width; --cols only decides where the rows break */
   .cards {
-    --card: calc(14.8em / max(2, var(--rows)));
+    --card: calc(15.2em / max(2, var(--rows)));
     position: relative;
     flex: 1;
     align-self: center;
-    width: calc(var(--cols) * var(--card) + (var(--cols) - 1) * 1em);
+    width: calc(var(--cols) * var(--card) + (var(--cols) - 1) * 0.7em);
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    align-content: space-evenly;
-    gap: 1em;
+    align-content: center;
+    gap: 0.7em;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -289,14 +309,50 @@ const camera = cameras[portfolio.findIndex(({ cluster }) => cluster.id === focus
     width: var(--card);
   }
 
+  /* the team filter left nothing in this area */
+  .empty {
+    position: absolute;
+    left: 50%;
+    top: 55%;
+    translate: -50% -50%;
+    z-index: 1;
+    margin: 0;
+    padding: 0.6em 1.1em;
+    border-radius: var(--radius-pill);
+    background: var(--white);
+    box-shadow: 0 0.5em 1.5em -0.8em var(--blue);
+    font-size: 0.85em;
+    white-space: nowrap;
+  }
+
+  .empty[hidden], .overview:not(.zoomed) .empty {
+    display: none;
+  }
+
+  .empty button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-decoration: underline var(--cyan) 2px;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+
+  /* zoomed in, the cards are big enough to show their summary */
+  .focus :global(.card:is(:hover, :focus-visible) .summary) {
+    opacity: 1;
+  }
+
   @keyframes pulse {
     from { stroke-dashoffset: 6; }
     to { stroke-dashoffset: -100; }
   }
 
-  /* first visit: the chip powers on, the traces run out to the clusters, then the clusters appear */
+  /* first visit: the backbone powers on, the traces run down to the areas, then the areas appear */
   @media (prefers-reduced-motion: no-preference) {
-    :global(.power-on) .chip, :global(.power-on) .pins {
+    :global(.power-on) .backbone, :global(.power-on) .traces circle {
       animation: appear 0.4s var(--ease) both;
     }
 
@@ -305,13 +361,9 @@ const camera = cameras[portfolio.findIndex(({ cluster }) => cluster.id === focus
       animation: draw 0.8s var(--ease) 0.3s both;
     }
 
-    :global(.power-on) .traces circle {
-      animation: appear 0.3s var(--ease) 1s both;
-    }
-
-    :global(.power-on) .cluster {
+    :global(.power-on) .area {
       animation: appear 0.6s var(--ease) both;
-      animation-delay: calc(1s + var(--i) * 0.12s);
+      animation-delay: calc(0.9s + var(--i) * 0.12s);
     }
   }
 
@@ -323,44 +375,85 @@ const camera = cameras[portfolio.findIndex(({ cluster }) => cluster.id === focus
     from { opacity: 0; scale: 0.94; }
   }
 
+  :global(.paused) .pulse {
+    animation-play-state: paused;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .pulse {
       display: none;
     }
   }
 
-  @media (width < 60rem), (height < 36rem) {
-    main {
-      --overview-width: auto;
-      padding-top: 5rem;
+  /* side by side, the page is exactly one screen: the map starts just below the logo and a long panel scrolls on its own */
+  @media (width >= 75rem) and (height >= 36rem) {
+    main:not(.zoomed-page) {
+      height: 100dvh;
+      align-items: flex-start;
     }
 
-    .canvas {
+    main:not(.zoomed-page) .overview {
+      --fit: calc(100dvh - 7rem);
+      margin-top: -2.5rem;
+    }
+  }
+
+  /* stacked under the panel, the page scrolls and the map takes the full width */
+  @media (width < 75rem) {
+    main:not(.zoomed-page) {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 2.5rem;
+    }
+
+    main:not(.zoomed-page) .overview {
+      flex: none;
+      --fit: 100vmax;
+    }
+  }
+
+  @media (width < 60rem), (height < 36rem) {
+    main {
+      display: block;
+      padding: 5.5rem 1rem 4rem;
+    }
+
+    .zoomed-page .overview {
+      clip-path: none;
+    }
+
+    .board {
       display: flex;
       flex-direction: column;
-      gap: 1rem;
+      gap: 2rem;
+      width: auto;
       aspect-ratio: auto;
       font-size: 1rem;
     }
 
-    .zoomed .canvas {
+    .zoomed .board {
       scale: none;
-    }
-
-    .cluster {
-      margin: 0;
-    }
-
-    .chip {
-      position: static;
-      translate: none;
-      width: auto;
-      padding: 1rem;
-      aspect-ratio: auto;
     }
 
     .traces {
       display: none;
+    }
+
+    .backbone {
+      flex-wrap: wrap;
+      padding: 1rem;
+    }
+
+    .area {
+      padding-top: 0;
+    }
+
+    .area :is(h1, h2) {
+      max-width: calc(100% - 1rem);
+      box-sizing: border-box;
+      white-space: normal;
+      text-align: center;
+      text-wrap: balance;
     }
 
     .cards {
@@ -368,10 +461,24 @@ const camera = cameras[portfolio.findIndex(({ cluster }) => cluster.id === focus
     }
 
     .cards li {
-      width: calc((100% - 1em) / 2);
+      width: 100%;
     }
 
-    .zoomed .cluster:not(.focus), .zoomed .chip {
+    /* a team filter hides the other projects instead of greying them out */
+    .cards li:has(.dimmed), .overview:not(.zoomed) .area:has(.empty:not([hidden])) {
+      display: none;
+    }
+
+    .empty {
+      position: static;
+      translate: none;
+      margin: 0 auto 1rem;
+      border-radius: var(--radius-large);
+      white-space: normal;
+      text-align: center;
+    }
+
+    .zoomed :is(.area:not(.focus), .backbone) {
       display: none;
     }
   }

@@ -32,6 +32,7 @@ h1, h2, h3 {
   font-family: var(--font-heading);
   font-weight: 700;
   line-height: 1.1;
+  overflow-wrap: break-word;
 }
 
 a {
@@ -53,10 +54,24 @@ main {
 ::view-transition-group(*) {
   animation-duration: var(--slow);
   animation-timing-function: var(--ease);
+  backdrop-filter: none; /* the browser copies the panel's blur here, where it would stay behind as the panel slides away */
 }
 
-::view-transition-group(brand), ::view-transition-group(band), ::view-transition-group(site-title) {
+::view-transition-group(brand), ::view-transition-group(band), ::view-transition-group(topbar) {
   z-index: 1;
+}
+
+/* the overview's panel steps aside when zooming in, and comes back when zooming out */
+::view-transition-old(panel):only-child {
+  animation: step-aside var(--slow) var(--ease) both;
+}
+
+::view-transition-new(panel):only-child {
+  animation: step-aside var(--slow) var(--ease) reverse both;
+}
+
+@keyframes step-aside {
+  to { translate: -110% 0; opacity: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -65,12 +80,46 @@ main {
   }
 }
 
-.chip, .card, .team {
+.card, .team, .cta {
   transition: box-shadow var(--quick), translate var(--quick);
 }
 
-.chip:hover, .card:hover, .team:hover {
+.card:hover, .team:hover, .cta:hover {
   box-shadow: 0 0 0 0.22em var(--cyan), 0 1em 2em -1em var(--blue);
+}
+
+:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+}
+
+/* the main call to action: apply for a consulting voucher */
+.cta {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.65em 1.3em;
+  border-radius: var(--radius-pill);
+  background: var(--blue);
+  color: var(--white);
+  font-size: 1rem;
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+@media (pointer: coarse) {
+  .cta {
+    min-height: 2.75rem;
+    box-sizing: border-box;
+  }
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* zoomed in: a click anywhere that isn't content zooms back out */

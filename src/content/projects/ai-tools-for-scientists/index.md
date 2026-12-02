@@ -1,12 +1,13 @@
 ---
 title: "Teaching: AI TOOLS FOR SCIENTISTS"
 name: AI Tools for Scientists
+summary: "A three-session course that takes scientists from the basics of large language models (LLMs) and agents to prompting and AI tools for their research."
 cluster: education
 order: 6
-slides: [31]
 teams: [matter]
 images:
   - src: ./p31_391.png
+    alt: "Cartoon: a robot copies a man's half-finished fence painting along the whole fence, captioned 'Start with the end in mind: define the goal'"
 card:
   image: ./p31_391.png
   crop: [0, 0, 0, 0.5]
