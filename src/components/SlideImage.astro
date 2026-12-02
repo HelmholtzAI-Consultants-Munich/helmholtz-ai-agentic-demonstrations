@@ -9,9 +9,10 @@ interface Props {
   alt?: string;
   crop?: [number, number, number, number]; // left, top, right, bottom (fractions)
   small?: boolean;
+  caption?: string;
 }
 
-const { src, alt = '', crop, small } = Astro.props;
+const { src, alt = '', crop, small, caption } = Astro.props;
 const [l, t, r, b] = crop ?? [0, 0, 0, 0];
 const w = 1 - l - r; // visible share of the width
 const h = 1 - t - b; // visible share of the height
@@ -25,6 +26,7 @@ const h = 1 - t - b; // visible share of the height
   ) : (
     <Image src={src} alt={alt} />
   )}
+  {caption && <figcaption>{caption}</figcaption>}
 </figure>
 
 <style>
@@ -33,4 +35,5 @@ const h = 1 - t - b; // visible share of the height
   .small { max-width: 9rem; }
   .crop { position: relative; overflow: hidden; }
   .crop :global(img) { position: absolute; max-width: none; height: auto; }
+  figcaption { margin-top: 0.4rem; font-size: 0.85rem; color: var(--text-muted); }
 </style>

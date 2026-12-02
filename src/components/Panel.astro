@@ -1,0 +1,234 @@
+---
+import { getCollection } from 'astro:content';
+import TeamFilter from './TeamFilter.astro';
+
+const projects = await getCollection('projects');
+const areas = await getCollection('clusters');
+---
+
+<div class="panel">
+  <h1>Agentic AI projects from Helmholtz AI</h1>
+  <p class="pitch">We help Helmholtz researchers bring agentic AI into their work, free of charge. This catalog contains the ongoing and completed agentic projects. If you are looking to make your agentic project a reality, we are here to help.</p>
+
+  <h2>How it works</h2>
+  <ol class="steps">
+    <li>Apply for a consulting voucher</li>
+    <li>Scope your project with a Helmholtz AI consultant team</li>
+    <li>Build it together, in two weeks to six months</li>
+  </ol>
+  <p class="apply">
+    <a class="cta" href="https://voucher-system.helmholtz.ai/">Apply for free consulting</a>
+    <small>via the Helmholtz AI voucher system</small>
+  </p>
+
+  <TeamFilter />
+
+  <!-- what the card under the pointer or focus is about; screen readers get the same text from the card itself -->
+  <div class="info" aria-hidden="true">
+    <p class="hint">
+      {projects.length} projects in {areas.length} areas. Point at one to see what it does.
+      <small>Tip: <kbd>←</kbd> and <kbd>→</kbd> step through all projects, <kbd>Esc</kbd> zooms out.</small>
+    </p>
+    <div class="project" hidden>
+      <strong></strong>
+      <p class="summary"></p>
+      <p class="teams"></p>
+    </div>
+  </div>
+</div>
+
+<script>
+  const info = document.querySelector<HTMLElement>('.panel .info')!;
+
+  function show(card: HTMLElement | null) {
+    info.querySelector<HTMLElement>('.hint')!.hidden = !!card;
+    info.querySelector<HTMLElement>('.project')!.hidden = !card;
+    if (!card) return;
+    info.querySelector('strong')!.textContent = card.querySelector('.label')!.textContent;
+    info.querySelector('.summary')!.textContent = card.querySelector('.about')!.textContent;
+    info.querySelector('.teams')!.textContent = card.dataset.teamNames!;
+  }
+
+  for (const type of ['pointerover', 'focusin']) {
+    document.addEventListener(type, (e) => show((e.target as Element).closest<HTMLElement>('.card[data-teams]')));
+  }
+</script>
+
+<style>
+  /* a white column on the left edge, in front of the wave */
+  .panel {
+    flex: 0 0 clamp(20rem, 26vw, 24rem);
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    margin: -5.5rem 0 -4rem -2.5rem;
+    padding: 6rem 2.5rem 2rem;
+    overflow-y: auto;
+    background: color-mix(in srgb, var(--white) 92%, transparent);
+    box-shadow: 1px 0 0 var(--border);
+    backdrop-filter: blur(4px);
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+    direction: rtl; /* puts the scrollbar on the left edge */
+    view-transition-name: panel;
+  }
+
+  /* the scrollbar only shows while the pointer or keyboard is in the panel, as a thin cyan trace */
+  .panel:is(:hover, :focus-within) {
+    scrollbar-color: var(--cyan) transparent;
+  }
+
+  .panel > :global(*) {
+    flex-shrink: 0;
+    direction: ltr;
+  }
+
+  h1 {
+    margin: 0 0 0.6em;
+    font-size: clamp(1.8rem, 2.4vw, 2.2rem);
+    letter-spacing: 0.01em;
+  }
+
+  .pitch {
+    margin: 0 0 1.4rem;
+    font-size: 1.15rem;
+    line-height: 1.45;
+  }
+
+  h2 {
+    margin: 0 0 0.6rem;
+    font-size: 0.95rem;
+  }
+
+  /* numbered steps on a thin cyan line, like a trace */
+  .steps {
+    margin: 0 0 1.2rem;
+    padding: 0;
+    list-style: none;
+    counter-reset: step;
+  }
+
+  .steps li {
+    position: relative;
+    padding: 0 0 0.55rem 2.2rem;
+    counter-increment: step;
+  }
+
+  .steps li::before {
+    content: counter(step);
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1.5rem;
+    height: 1.5rem;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--mint);
+    font: 700 0.8rem/1 var(--font-heading);
+  }
+
+  .steps li:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    left: calc(0.75rem - 1px);
+    top: 1.6rem;
+    bottom: 0.1rem;
+    border-left: 2px solid var(--cyan);
+  }
+
+  .apply {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.3rem 0.9rem;
+    margin: 0 0 1.6rem;
+  }
+
+  .apply small {
+    color: var(--text-muted);
+    font-size: 0.85rem;
+  }
+
+  /* pinned to the bottom of the panel, so it stays in view when the panel scrolls */
+  .info {
+    position: sticky;
+    bottom: 0;
+    min-height: 6.5rem;
+    margin-top: 1rem;
+    padding: 0.9rem 1.1rem;
+    border-left: 3px solid var(--cyan);
+    border-radius: 0 var(--radius) var(--radius) 0;
+    background: var(--surface);
+    font-size: 0.95rem;
+  }
+
+  .info p {
+    margin: 0.3em 0 0;
+  }
+
+  .info .hint {
+    margin: 0;
+  }
+
+  .hint small {
+    display: block;
+    margin-top: 0.5em;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+  }
+
+  kbd {
+    padding: 0 0.3em;
+    border: 1px solid var(--border);
+    border-radius: 0.3em;
+    background: var(--white);
+    font: inherit;
+  }
+
+  .info strong {
+    font: 700 1rem/1.2 var(--font-heading);
+    letter-spacing: 0.02em;
+  }
+
+  .info .teams {
+    color: var(--text-muted);
+    font-size: 0.85rem;
+  }
+
+  /* short screens: the box only shows while a card is pointed at, pinned to the bottom of the panel */
+  @media (height < 56rem) {
+    .info {
+      box-shadow: 0 -1rem 1.5rem -1rem var(--blue);
+    }
+
+    .info:has(.project[hidden]) {
+      display: none;
+    }
+  }
+
+  /* above the map, or without a pointer, the info box has nothing to follow */
+  @media (width < 75rem), (hover: none) {
+    .info {
+      display: none !important;
+    }
+  }
+
+  @media (width < 75rem) {
+    .panel {
+      flex: none;
+      overflow: visible;
+      margin: -5.5rem -2.5rem 0;
+      padding: 6rem 2.5rem 2rem;
+      box-shadow: 0 1px 0 var(--border);
+    }
+  }
+
+  @media (width < 60rem), (height < 36rem) {
+    .panel {
+      margin: -5.5rem -1rem 2rem;
+      padding: 6rem 1rem 2rem;
+    }
+  }
+</style>

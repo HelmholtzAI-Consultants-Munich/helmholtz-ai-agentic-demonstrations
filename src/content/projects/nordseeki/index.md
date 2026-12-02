@@ -1,9 +1,9 @@
 ---
 title: NordseeKI (BMUKN, small pilot)
 name: NordseeKI
+summary: "A pilot project exploring how agentic AI can help write a reliable, well-sourced report on the North Sea."
 cluster: knowledge
 order: 4
-slides: [26]
 teams: [earth]
 card:
   phrase: Report on the North Sea

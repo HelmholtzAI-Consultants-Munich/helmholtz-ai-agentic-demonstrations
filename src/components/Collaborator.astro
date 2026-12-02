@@ -1,0 +1,62 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { Image } from 'astro:assets';
+
+interface Props {
+  group: CollectionEntry<'collaborators'>;
+}
+
+const { name, description, url, photo } = Astro.props.group.data;
+const Box = url ? 'a' : 'div';
+---
+
+<Box class="group" href={url}>
+  {photo && <Image src={photo} alt="" width={160} />}
+  <span><strong>{name}</strong><small>{description}</small></span>
+</Box>
+
+<style>
+  .group {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.8rem;
+    max-width: 30rem;
+    padding: 0.5rem 1.4rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    background: var(--white);
+    text-decoration: none;
+  }
+
+  /* with a photo, the circle sits in the pill's rounded end */
+  .group:has(img) {
+    padding: 0.4rem 1.4rem 0.4rem 0.4rem;
+  }
+
+  .group :global(img) {
+    flex: none;
+    width: 3.2rem;
+    height: 3.2rem;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  strong {
+    font-family: var(--font-heading);
+    letter-spacing: 0.03em;
+  }
+
+  a strong {
+    text-decoration: underline var(--cyan) 2px;
+    text-underline-offset: 3px;
+  }
+
+  a:hover {
+    border-color: var(--cyan);
+  }
+
+  small {
+    display: block;
+    color: var(--text-muted);
+  }
+</style>

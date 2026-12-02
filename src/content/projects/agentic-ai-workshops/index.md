@@ -2,9 +2,9 @@
 title: Agentic AI workshops and knowledge sharing
 name: Agentic AI Workshops and Knowledge Sharing
 short: Agentic AI Workshops
+summary: "A series of online workshops, with guest speakers and internal talks, on how agentic AI systems are built, used and evaluated."
 cluster: education
 order: 4
-slides: [6]
 teams: [health]
 card:
   phrase: Series of online workshops

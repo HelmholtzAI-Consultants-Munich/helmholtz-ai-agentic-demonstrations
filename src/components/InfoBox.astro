@@ -1,0 +1,15 @@
+---
+interface Props {
+  label: string;
+}
+const { label } = Astro.props;
+---
+<section class="box">
+  <p class="label">{label}</p>
+  <slot />
+</section>
+
+<style>
+  .box { border: 1px solid var(--border); border-radius: 8px; padding: 0.75rem 1rem; }
+  .label { margin: 0 0 0.25rem; font-size: 0.8rem; color: var(--text-muted); }
+</style>

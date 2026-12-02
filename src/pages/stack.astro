@@ -1,9 +1,80 @@
 ---
+import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
+import TopBar from '../components/TopBar.astro';
+import { url } from '../lib/url';
+
+const stack = (await getCollection('stack')).sort((a, b) => a.data.order - b.data.order);
 ---
 
-<Base title="Agentic Stack">
+<Base title="Agentic stack" description="The custom agents, literature tools, evaluation, scientific workflows, models and deployment behind the Helmholtz AI agentic projects." calm>
+	<TopBar />
 	<main>
-		<h1>Agentic Stack</h1>
+		<a class="backdrop" href={url('/')} tabindex="-1" aria-hidden="true"></a>
+		<h1>The agentic stack behind our projects</h1>
+		<ul class="layers">
+			{stack.map((layer) => (
+				<li>
+					<h2>{layer.data.name}</h2>
+					<ul class="tools">{layer.data.tools.map((tool) => <li>{tool}</li>)}</ul>
+				</li>
+			))}
+		</ul>
 	</main>
 </Base>
+
+<style>
+	main {
+		max-width: 72rem;
+		margin: 0 auto;
+		padding-top: 6.5rem;
+	}
+
+	h1, .layers {
+		position: relative;
+	}
+
+	h1 {
+		margin: 0 0 1.5rem;
+		font-size: clamp(1.8rem, 3vw, 2.6rem);
+	}
+
+	.layers {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+		gap: 1rem;
+		margin: 0;
+		padding: 1rem;
+		border-radius: var(--radius-large);
+		background: var(--highlight-blue);
+		list-style: none;
+		view-transition-name: backbone;
+	}
+
+	.layers > li {
+		padding: 1.25rem 1.5rem 1.5rem;
+		border-radius: var(--radius);
+		background: var(--white);
+	}
+
+	h2 {
+		margin: 0 0 0.9rem;
+		font-size: 1.1rem;
+	}
+
+	.tools {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	/* plain tags: nothing here is clickable */
+	.tools li {
+		padding: 0.25rem 0.7rem;
+		border-radius: 0.3rem;
+		background: var(--surface);
+	}
+</style>

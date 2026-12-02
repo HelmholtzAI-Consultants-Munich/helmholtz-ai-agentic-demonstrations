@@ -1,10 +1,9 @@
 ---
 title: Sea2LandNavigatorGPT (Hereon/GERICS)
-name: Sea2LandNavigatorGPT
-short: Sea2Land Navigator
+name: Sea2Land Navigator
+summary: "An agentic assistant that gives stakeholders in marine spatial planning access to the Sea2Land knowledge base and databases."
 cluster: applications
 order: 5
-slides: [25]
 teams: [earth]
 card:
   phrase: Marine spatial planning

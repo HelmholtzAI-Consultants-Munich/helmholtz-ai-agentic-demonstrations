@@ -1,0 +1,116 @@
+---
+import TeamFilter from './TeamFilter.astro';
+import { getPortfolio } from '../lib/portfolio';
+import { url } from '../lib/url';
+
+interface Props {
+  area?: string; // id of the area we are in
+  filter?: boolean;
+}
+
+const { area, filter } = Astro.props;
+const portfolio = await getPortfolio();
+const here = Astro.url.pathname.replace(/\/$/, '');
+---
+
+<nav class="topbar" aria-label="Areas">
+  <ul>
+    <li><a href={url('/')}><span aria-hidden="true">←</span> Overview</a></li>
+    {portfolio.map(({ cluster }) => {
+      const href = url(`/${cluster.id}`);
+      return <li><a href={href} aria-current={href === here ? 'page' : cluster.id === area ? 'true' : undefined}>{cluster.data.short}</a></li>;
+    })}
+  </ul>
+  {filter && <TeamFilter compact />}
+  <a class="cta" href="https://voucher-system.helmholtz.ai/">Apply for free consulting</a>
+</nav>
+
+<style>
+  .topbar {
+    position: fixed;
+    top: 0.85rem;
+    left: 16.5rem;
+    right: 1.25rem;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    view-transition-name: topbar;
+  }
+
+  /* a band behind the bar, so scrolled content doesn't show through */
+  .topbar::before {
+    content: "";
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: -1;
+    height: 4.6rem;
+    background: color-mix(in srgb, var(--white) 96%, transparent);
+    backdrop-filter: blur(4px);
+  }
+
+  ul {
+    display: flex;
+    min-width: 0;
+    margin: 0 auto 0 0;
+    padding: 0.25rem;
+    overflow-x: auto;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-pill);
+    background: var(--white);
+    list-style: none;
+    scrollbar-width: none;
+  }
+
+  li a {
+    display: block;
+    padding: 0.45rem 0.95rem;
+    border-radius: var(--radius-pill);
+    font-size: 0.95rem;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  li a:hover {
+    background: var(--surface);
+  }
+
+  li a[aria-current] {
+    background: var(--mint);
+  }
+
+  .cta {
+    white-space: nowrap;
+  }
+
+  @media (pointer: coarse) {
+    li a {
+      padding-block: 0.7rem;
+    }
+  }
+
+  /* small screens: the bar sits under the logo and scrolls with the page */
+  @media (width < 60rem), (height < 36rem) {
+    .topbar {
+      position: relative;
+      inset: auto;
+      z-index: auto;
+      flex-wrap: wrap;
+      margin: 4.75rem 1rem 0;
+    }
+
+    .topbar::before {
+      display: none;
+    }
+
+    ul {
+      flex: 1 1 100%;
+      flex-wrap: wrap;
+      border-radius: var(--radius-large);
+    }
+
+    .topbar + :global(main) {
+      padding-top: 2.5rem;
+    }
+  }
+</style>

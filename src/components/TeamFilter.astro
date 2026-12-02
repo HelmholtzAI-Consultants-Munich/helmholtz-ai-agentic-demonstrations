@@ -1,0 +1,148 @@
+---
+import { getCollection } from 'astro:content';
+
+interface Props {
+  compact?: boolean; // a select for the top bar instead of the buttons
+}
+
+const { compact } = Astro.props;
+const teams = (await getCollection('teams'))
+  .sort((a, b) => a.data.name.localeCompare(b.data.name))
+  .map((team) => ({ id: team.id, name: team.data.name, status: `Showing projects from the ${team.data.name}` }));
+---
+
+{compact ? (
+  <label class="team-select">
+    <span class="visually-hidden">Filter by team</span>
+    <select>
+      <option value="">All teams</option>
+      {teams.map((team) => <option value={team.id} data-status={team.status}>{team.name}</option>)}
+    </select>
+    <span class="visually-hidden" role="status"></span>
+  </label>
+) : (
+  <div class="team-filter">
+    <h2 id="team-filter">Filter by team</h2>
+    <div class="buttons" role="group" aria-labelledby="team-filter">
+      {teams.map((team) => (
+        <button type="button" aria-pressed="false" data-team={team.id} data-status={team.status}>{team.name}</button>
+      ))}
+    </div>
+    <p class="status"><span role="status"></span> <button type="button" class="clear" hidden>Show all</button></p>
+  </div>
+)}
+
+<script>
+  // The chosen team stays for the whole visit: its projects stay bright, the others fade out.
+  function choose(team: string) {
+    for (const card of document.querySelectorAll<HTMLElement>('.card[data-teams]')) {
+      const out = team !== '' && !card.dataset.teams!.split(' ').includes(team);
+      card.classList.toggle('dimmed', out);
+      card.inert = out;
+    }
+    for (const button of document.querySelectorAll<HTMLButtonElement>('button[data-team]')) {
+      button.setAttribute('aria-pressed', String(button.dataset.team === team));
+    }
+    for (const select of document.querySelectorAll<HTMLSelectElement>('.team-select select')) select.value = team;
+    const status = document.querySelector<HTMLElement>(`[data-team="${team}"], option[value="${team}"]`)?.dataset.status ?? '';
+    for (const live of document.querySelectorAll(':is(.team-filter, .team-select) [role=status]')) live.textContent = team ? status : 'Showing all teams';
+    for (const clear of document.querySelectorAll<HTMLElement>('.team-filter .clear')) clear.hidden = !team;
+    // an area without any of the team's projects says so
+    for (const empty of document.querySelectorAll<HTMLElement>('.area .empty')) {
+      empty.hidden = !team || !!empty.closest('.area')!.querySelector('.card[data-teams]:not(.dimmed)');
+    }
+    const none = document.querySelector('.area.focus .empty:not([hidden])') ? ', none in this area' : '';
+    for (const live of document.querySelectorAll('.team-select [role=status]')) live.textContent += none;
+    try {
+      sessionStorage.setItem('team', team);
+    } catch {}
+  }
+
+  document.addEventListener('click', (e) => {
+    const button = (e.target as Element).closest<HTMLButtonElement>('button[data-team], button.clear, .empty button');
+    if (!button) return;
+    choose(button.dataset.team && button.getAttribute('aria-pressed') !== 'true' ? button.dataset.team : '');
+    // a "show all" button hides itself, so keep the keyboard focus nearby
+    if (!button.dataset.team) document.querySelector<HTMLElement>('button[data-team], .team-select select')?.focus();
+  });
+  document.addEventListener('change', (e) => {
+    const select = (e.target as Element).closest<HTMLSelectElement>('.team-select select');
+    if (select) choose(select.value);
+  });
+
+  let saved = '';
+  try {
+    saved = sessionStorage.getItem('team') ?? '';
+  } catch {}
+  if (saved) choose(saved);
+</script>
+
+<style>
+  .team-filter h2 {
+    margin: 0 0 0.6rem;
+    font-size: 0.95rem;
+  }
+
+  .buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  button {
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+  }
+
+  .buttons button {
+    min-height: 2rem;
+    padding: 0.25rem 0.75rem;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-pill);
+    background: var(--white);
+    font-size: 0.9rem;
+  }
+
+  .buttons button:hover {
+    border-color: var(--cyan);
+  }
+
+  .buttons button[aria-pressed="true"] {
+    border-color: var(--blue);
+    background: var(--blue);
+    color: var(--white);
+  }
+
+  .status {
+    margin: 0.5rem 0 0;
+    font-size: 0.9rem;
+  }
+
+  .clear {
+    padding: 0;
+    border: 0;
+    background: none;
+    text-decoration: underline var(--cyan) 2px;
+    text-underline-offset: 3px;
+  }
+
+  @media (pointer: coarse) {
+    .buttons button, .team-select select {
+      min-height: 2.75rem;
+    }
+  }
+
+  .team-select select {
+    height: 2.5rem;
+    padding: 0 2.2rem 0 1rem;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-pill);
+    background: var(--white) url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23002864' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'><path d='m6 9 6 6 6-6'/></svg>") right 0.8rem center / 1rem no-repeat;
+    color: inherit;
+    font: inherit;
+    font-size: 0.9rem;
+    appearance: none;
+    cursor: pointer;
+  }
+</style>

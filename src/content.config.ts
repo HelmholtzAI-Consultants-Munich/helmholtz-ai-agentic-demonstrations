@@ -1,5 +1,5 @@
 import { defineCollection, reference } from 'astro:content';
-import { glob } from 'astro/loaders';
+import { file, glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 
 const clusters = defineCollection({
@@ -8,7 +8,6 @@ const clusters = defineCollection({
         name: z.string(),
         short: z.string(),
         order: z.number(),
-        color: z.string(),
     }),
 });
 
@@ -21,16 +20,19 @@ const projects = defineCollection({
         title: z.string(),
         name: z.string(),
         short: z.string().optional(),
+        summary: z.string(),
+        link: z.object({ url: z.url(), label: z.string() }).optional(),
         cluster: reference('clusters'),
         order: z.number(),
-        slides: z.array(z.number()),
         teams: z.array(reference('teams')),
         consultants: z.array(reference('people')).default([]),
+        collaborators: z.array(reference('collaborators')).default([]),
         images: z.array(z.object({
             src: image(),
             alt: z.string().default(''),
             crop: crop.optional(),
             small: z.boolean().default(false),  // QR codes and logos
+            caption: z.string().optional(),
         })).default([]),
         card: z.union([
             z.object({ phrase: z.string() }),   // entries without a screenshot
@@ -58,4 +60,26 @@ const people = defineCollection({
     }),
 });
 
-export const collections = { clusters, projects, teams, people };
+// the research groups a project was built with; a group photo is optional
+const collaborators = defineCollection({
+    loader: glob({pattern: "*.yaml", base: "./src/content/collaborators"}),
+    schema: ({ image }) => z.object({
+        name: z.string(),
+        description: z.string(), // one line
+        url: z.url().optional(),
+        photo: image().optional(),
+    }),
+});
+
+// the layers of the "agentic stack" slide
+const stack = defineCollection({
+    loader: file('src/content/stack.yaml'),
+    schema: z.object({
+        name: z.string(),
+        short: z.string().optional(), // for the stack bar on the overview
+        order: z.number(),
+        tools: z.array(z.string()),
+    }),
+});
+
+export const collections = { clusters, projects, teams, people, collaborators, stack };

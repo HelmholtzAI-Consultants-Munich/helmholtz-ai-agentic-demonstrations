@@ -2,9 +2,11 @@
 import type { GetStaticPaths, InferGetStaticPropsType } from 'astro';
 import { getEntries, render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
+import Collaborator from '../../components/Collaborator.astro';
 import PersonBox from '../../components/PersonBox.astro';
 import SlideImage from '../../components/SlideImage.astro';
-import { getPortfolio } from '../../lib/portfolio';
+import TopBar from '../../components/TopBar.astro';
+import { getNeighbours, getPortfolio } from '../../lib/portfolio';
 import { url } from '../../lib/url';
 
 export const getStaticPaths = (async () => {
@@ -12,18 +14,23 @@ export const getStaticPaths = (async () => {
     return portfolio.flatMap(({ cluster, projects }) =>
         projects.map((project, i) => ({
             params: { cluster: cluster.id, project: project.id },
-            props: { cluster, project, prev: projects[i - 1], next: projects[i + 1], position: `${i + 1} / ${projects.length}` },
+            props: { cluster, project, position: `${i + 1} of ${projects.length}` },
         })),
     );
 }) satisfies GetStaticPaths;
 
 type Props = InferGetStaticPropsType<typeof getStaticPaths>;
-const { cluster, project, prev, next, position } = Astro.props;
+const { cluster, project, position } = Astro.props;
+const { prev, next } = await getNeighbours(`/${cluster.id}/${project.id}`); // the same steps as the arrow keys
+const { title, name, summary, link, images } = project.data;
 
 // reference() doesn't check that the entry exists, so a typo would silently show nothing: fail the build instead
 const teams = await getEntries(project.data.teams);
 const consultants = await getEntries(project.data.consultants);
-const missing = [...project.data.teams, ...project.data.consultants].filter((_, i) => ![...teams, ...consultants][i]);
+const collaborators = await getEntries(project.data.collaborators);
+const refs = [...project.data.teams, ...project.data.consultants, ...project.data.collaborators];
+const found = [...teams, ...consultants, ...collaborators];
+const missing = refs.filter((_, i) => !found[i]);
 if (missing.length) throw new Error(`${project.id}: unknown ${missing.map((ref) => `${ref.collection} "${ref.id}"`).join(', ')}`);
 
 const { Content } = await render(project);
@@ -31,24 +38,31 @@ const text = (project.body ?? '').trim();
 const stacked = text.length < 160; // short text goes above the images, longer text beside them
 ---
 
-<Base title={project.data.title}>
+<Base title={name} description={summary} calm>
+    <TopBar area={cluster.id} />
     <main>
-        <a class="backdrop" href={url(`/${cluster.id}`)} aria-label={`Back to ${cluster.data.name}`}></a>
-        <article class="slide" style={`--accent: ${cluster.data.color}; view-transition-name: project-${project.id}`}>
-            <div class="slide-top">
-                <nav><a href={url('/')}>Overview</a> / <a href={url(`/${cluster.id}`)}>{cluster.data.name}</a></nav>
-                <span class="count">{position}</span>
-            </div>
-            <h1>{project.data.title}</h1>
+        <a class="backdrop" href={url(`/${cluster.id}`)} tabindex="-1" aria-hidden="true"></a>
+        <article class="slide" style={`view-transition-name: project-${project.id}`}>
+            <p class="kicker">
+                <span>{title.toLowerCase() !== name.toLowerCase() && title}</span>
+                <span class="count">{cluster.data.short}, {position}</span>
+            </p>
+            <h1>{name}</h1>
+            <p class="lead">{summary}</p>
+            {link && <p><a class="try" href={link.url}>{link.label}</a></p>}
             <div class:list={['slide-body', { stacked }]}>
                 {text && <div class="text"><Content /></div>}
-                {project.data.images.length > 0 && <div class="shots">{project.data.images.map((img) => <SlideImage {...img} />)}</div>}
+                {images.length > 0 && (
+                    <div class="shots">
+                        {images.map((img) => <SlideImage {...img} />)}
+                    </div>
+                )}
             </div>
             <footer class="meta">
                 <div>
                     <h2>Team</h2>
                     {teams.map((team) => (
-                        <a class="team" href={team.data.url} title="Team page on helmholtz.ai"><strong>{team.data.name}</strong>({team.data.center})</a>
+                        <a class="team" href={team.data.url}><strong>{team.data.name}</strong>({team.data.center})<span class="visually-hidden">, team page on helmholtz.ai</span></a>
                     ))}
                 </div>
                 {consultants.length > 0 && (
@@ -57,45 +71,88 @@ const stacked = text.length < 160; // short text goes above the images, longer t
                         {consultants.map((person) => <PersonBox person={person} />)}
                     </div>
                 )}
+                {collaborators.length > 0 && (
+                    <div>
+                        <h2>Collaborators</h2>
+                        {collaborators.map((group) => <Collaborator group={group} />)}
+                    </div>
+                )}
+                <p class="next-step">Want something like this for your research? Helmholtz researchers can <a href="https://voucher-system.helmholtz.ai/">apply for free consulting</a>.</p>
             </footer>
         </article>
-        <nav class="pager">
-            {prev ? <a href={url(`/${cluster.id}/${prev.id}`)}>← {prev.data.short ?? prev.data.name}</a> : <span />}
-            {next && <a href={url(`/${cluster.id}/${next.id}`)}>{next.data.short ?? next.data.name} →</a>}
+        <nav class="pager" aria-label="Previous and next">
+            <a href={prev!.href}><span aria-hidden="true">←</span> {prev!.name}</a>
+            <a href={next!.href}>{next!.name} <span aria-hidden="true">→</span></a>
         </nav>
     </main>
 </Base>
 
 <style>
+  main {
+    padding-top: 5.5rem;
+  }
+
   .slide {
     position: relative;
     box-sizing: border-box;
     max-width: 80rem;
-    aspect-ratio: 16 / 9;
+    min-height: min(45rem, calc(100dvh - 11rem));
     margin: 0 auto;
-    padding: 1.5rem 2.5rem 2.5rem;
-    border: 1.5px solid color-mix(in srgb, var(--accent) 45%, var(--white));
+    padding: 1.75rem 2.5rem 2rem;
     border-radius: var(--radius-large);
-    background: color-mix(in srgb, var(--white) 88%, transparent);
+    background: color-mix(in srgb, var(--white) 92%, transparent);
+    box-shadow: 0 0 0 1.5px var(--border), 0 1.5rem 3rem -2rem var(--blue);
     backdrop-filter: blur(3px);
   }
 
-  .slide-top {
+  .kicker {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     gap: 1rem;
-    font-size: 0.9rem;
+    margin: 0;
     color: var(--text-muted);
   }
 
   .count {
-    font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
 
   h1 {
-    margin: 0.4em 0 0.9em;
-    font-size: clamp(1.8rem, 3vw, 2.6rem);
+    margin: 0.3em 0 0.4em;
+    font-size: clamp(1.9rem, 3.2vw, 2.8rem);
+    letter-spacing: 0.01em;
+  }
+
+  .lead {
+    max-width: 48rem;
+    margin: 0 0 1.25rem;
+    font-size: 1.3rem;
+    line-height: 1.4;
+  }
+
+  .try {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
+    padding: 0.5em 1.1em;
+    border: 1.5px solid var(--blue);
+    border-radius: var(--radius-pill);
+    text-decoration: none;
+  }
+
+  /* external-link icon: the tool and the team pages are on other websites */
+  .try::after, .team::after {
+    content: "";
+    width: 0.9em;
+    height: 0.9em;
+    align-self: center;
+    background: currentColor;
+    mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3'/></svg>") center / contain no-repeat;
+  }
+
+  .try:hover {
+    background: var(--surface);
   }
 
   .slide-body {
@@ -103,7 +160,10 @@ const stacked = text.length < 160; // short text goes above the images, longer t
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
     gap: 2.5rem;
     align-items: start;
-    font-size: 1.15rem;
+    margin-top: 1.75rem;
+    padding-top: 1.75rem;
+    border-top: 1.5px solid var(--border);
+    font-size: 1.1rem;
   }
 
   .slide-body > :only-child, .stacked > * {
@@ -113,7 +173,7 @@ const stacked = text.length < 160; // short text goes above the images, longer t
   /* beside a long column of images the text stays in view while scrolling */
   .slide-body:not(.stacked) > .text:not(:only-child) {
     position: sticky;
-    top: 5rem;
+    top: 5.5rem;
   }
 
   .text > :global(:first-child) {
@@ -150,7 +210,6 @@ const stacked = text.length < 160; // short text goes above the images, longer t
   .meta h2 {
     margin: 0 0.4rem 0 0;
     font-size: 0.85rem;
-    color: var(--text-muted);
   }
 
   .team {
@@ -170,14 +229,8 @@ const stacked = text.length < 160; // short text goes above the images, longer t
     letter-spacing: 0.03em;
   }
 
-  /* external-link icon: the team page is on helmholtz.ai */
-  .team::after {
-    content: "";
-    width: 0.9em;
-    height: 0.9em;
-    align-self: center;
-    background: currentColor;
-    mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3'/></svg>") center / contain no-repeat;
+  .next-step {
+    margin: 0 0 0 auto;
   }
 
   .pager {
@@ -191,12 +244,15 @@ const stacked = text.length < 160; // short text goes above the images, longer t
   }
 
   .pager a {
+    padding: 0.4rem 0.9rem;
+    border-radius: var(--radius-pill);
+    background: var(--white);
     pointer-events: auto;
   }
 
   @media (width < 60rem), (height < 36rem) {
     .slide {
-      aspect-ratio: auto;
+      min-height: 0;
       padding: 1.25rem;
     }
 
@@ -207,6 +263,14 @@ const stacked = text.length < 160; // short text goes above the images, longer t
 
     .slide-body > .text {
       position: static !important;
+    }
+
+    .lead {
+      font-size: 1.15rem;
+    }
+
+    .next-step {
+      margin: 0;
     }
   }
 </style>

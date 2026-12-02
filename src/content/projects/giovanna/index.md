@@ -2,15 +2,18 @@
 title: Giovanna – Neuroscience Retrieval System
 name: Giovanna – Neuroscience Retrieval
 short: Giovanna
+summary: "An agentic retrieval system for neuroscience publications that finds potential collaborators and tracks research topics across an institute."
 cluster: knowledge
 order: 3
-slides: [22, 23]
 teams: [health]
 images:
   - src: ./image27.png
+    alt: "Architecture: text extraction from institute papers, a fine-tuned embedding model and a retrieval workflow with tools for author search and topic tracking"
   - src: ./image35.png
+    alt: "Author similarity heatmaps and an example query listing the most similar papers"
     crop: [0.0178, 0.4708, 0.0022, 0]
   - src: ./image36.png
+    alt: "Charts of research topic trends in the institute's publications from 2010 to 2024"
 card:
   image: ./image36.png
   crop: [0.03, 0, 0.4, 0.5]
