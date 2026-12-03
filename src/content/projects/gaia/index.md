@@ -4,7 +4,7 @@ name: GAIA
 summary: "A geospatial assistant that answers plain-language questions about climate data with numbers from the dataset and the matching map."
 link:
   url: https://gaia.scc.kit.edu
-  label: Open GAIA (KIT intranet only)
+  label: Open GAIA
 cluster: applications
 order: 4
 teams: [energy]
@@ -23,5 +23,3 @@ card:
 - ***Language model*** answers with ***numbers*** from the dataset and shows the ***map*** that goes with them
 
 **gaia.scc.kit.edu**
-
-**\* Currently only available via KIT intranet**
