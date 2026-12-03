@@ -12,9 +12,6 @@ images:
   - src: ./image39.png
     alt: "GAIA start page, 'Hello. Talk to your data.', with a globe and the climate dataset it queries"
     crop: [0, 0.0798, 0, 0]
-  - src: ./image20.png
-    alt: QR code
-    small: true
 card:
   image: ./image39.png
   crop: [0, 0.02, 0.28, 0.38]
