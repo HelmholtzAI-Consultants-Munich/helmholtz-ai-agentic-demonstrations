@@ -1,0 +1,47 @@
+name: Preview
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write # to replace the file in the Preview release
+
+concurrency:
+  group: preview-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: package.json
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: python3 .github/scripts/pack.py dist dist/agentic-ai-portfolio.html
+
+      # only on main: one "Preview" release whose file is swapped on every push (no new notifications)
+      - name: Update the Preview release
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view preview --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1 ||
+            gh release create preview --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "Preview" --notes "First build"
+          gh release upload preview dist/agentic-ai-portfolio.html --repo "$GITHUB_REPOSITORY" --clobber
+          gh release edit preview --repo "$GITHUB_REPOSITORY" --notes "Built from $GITHUB_SHA. Download the HTML file and open it in a browser."
+          
+      - name: Attach the preview to the PR
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v7 
+        with:
+          path: dist/agentic-ai-portfolio.html
+          archive: false
+          retention-days: 14
