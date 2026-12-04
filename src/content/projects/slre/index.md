@@ -12,9 +12,6 @@ images:
   - src: ./image37.png
     alt: "A river running high along a wooded bank"
     crop: [0.0345, 0.0324, 0.0363, 0.2276]
-  - src: ./image19.png
-    alt: QR code
-    small: true
 card:
   image: ./image37.png
 ---
