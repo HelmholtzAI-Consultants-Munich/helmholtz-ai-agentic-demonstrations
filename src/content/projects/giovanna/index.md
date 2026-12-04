@@ -1,8 +1,8 @@
 ---
-title: Giovanna – Neuroscience Retrieval System
+title: DZNE Retrieval System for Neuroscience Research
 name: Giovanna – Neuroscience Retrieval
 short: Giovanna
-summary: "An agentic retrieval system for neuroscience publications that finds potential collaborators and tracks research topics across an institute."
+summary: "An agentic retrieval system fine-tuned on neuroscience publications from DZNE and UK DRI that finds potential collaborators and tracks topics."
 cluster: knowledge
 order: 3
 teams: [health]
@@ -19,7 +19,7 @@ card:
   crop: [0.03, 0, 0.4, 0.5]
 ---
 
-An Agentic RAG system fine-tuned on DZNE and UKDIR publications corpus
+An Agentic RAG system fine-tuned on DZNE and UK DRI publications corpus
 
 - The platform design leverages tools to find relevant authors from an institute's publication database for collaboration
 - Tracks key research topics across publications and generates visualization of topic trends across the institute
