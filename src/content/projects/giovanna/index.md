@@ -1,7 +1,7 @@
 ---
 title: DZNE Retrieval System for Neuroscience Research
 name: Giovanna – Neuroscience Retrieval
-short: Giovanna
+short: Neuroscience retrieval 
 summary: "An agentic retrieval system fine-tuned on neuroscience publications from DZNE and UK DRI that finds potential collaborators and tracks topics."
 cluster: knowledge
 order: 3

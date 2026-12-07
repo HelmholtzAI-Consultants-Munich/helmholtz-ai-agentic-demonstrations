@@ -19,4 +19,4 @@ card:
   crop: [0.205, 0.095, 0.005, 0.47]
 ---
 
-Available for everyone with a Helmholtz ID at ai2consultant.helmholtz-munich.de
+A website for automated LLM project research and planning developed with the experience of the Helmholtz AI Consultants as a foundation. The solution is capable of analyzing large amounts of scientific publications to produce a fine-tuned starting point for agentic project implementation. Available for everyone with a Helmholtz ID at ai2consultant.helmholtz-munich.de
