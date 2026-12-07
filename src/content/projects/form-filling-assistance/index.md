@@ -15,4 +15,4 @@ card:
   crop: [0, 0, 0, 0.25]
 ---
 
-Features an extensive administrative dashboard and a branded front-end for form filling assistance.
+The software features an extensive administrative dashboard and a branded front-end for form filling assistance. The software allows a panel-based customization and the management of multiple forms with pluggable data sources, such as RAG systems and relational databases, and is designed both for administrative and clinical applications.
